@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>האתר הראשון שלי — ג'אז</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Rubik", system-ui, sans-serif;
+    color: #f7ecd2;
+    min-height: 100vh;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    background:
+      radial-gradient(ellipse 70% 45% at 50% 0%, rgba(212,175,55,.38), transparent 65%),
+      radial-gradient(ellipse 55% 70% at 100% 30%, rgba(18,90,160,.75), transparent 70%),
+      radial-gradient(ellipse 55% 70% at 0% 30%, rgba(18,90,160,.75), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 50% 105%, rgba(120,72,20,.45), transparent 70%),
+      linear-gradient(180deg, #0a1626 0%, #0d2138 45%, #120d08 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+
+  /* floating notes */
+  .notes { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  .notes span {
+    position: absolute; bottom: -60px; color: rgba(232,197,90,.5);
+    animation: rise linear infinite; will-change: transform, opacity;
+  }
+  @keyframes rise {
+    0%   { transform: translateY(0) rotate(-8deg); opacity: 0; }
+    12%  { opacity: .55; }
+    85%  { opacity: .35; }
+    100% { transform: translateY(-115vh) rotate(14deg); opacity: 0; }
+  }
+
+  main {
+    position: relative; z-index: 1;
+    max-width: 920px; margin: 0 auto;
+    padding: clamp(20px, 5vw, 44px) clamp(14px, 4vw, 32px) 56px;
+    text-align: center;
+  }
+
+  .intro {
+    display: inline-block;
+    font-size: clamp(.95rem, 2.6vw, 1.08rem); font-weight: 500;
+    color: #ffe9ad;
+    background: rgba(10,22,38,.55);
+    border: 1px solid rgba(232,197,90,.45);
+    border-radius: 999px; padding: 8px 20px;
+    backdrop-filter: blur(4px);
+  }
+  .intro b { color: #ffd75e; font-weight: 800; }
+
+  h1 {
+    margin-top: 18px;
+    font-size: clamp(1.7rem, 5.6vw, 3rem);
+    font-weight: 900; line-height: 1.2;
+    color: #e8c55a;
+    text-shadow: 0 2px 0 rgba(90,60,0,.55), 0 6px 28px rgba(212,175,55,.45);
+  }
+  .sub { margin-top: 10px; font-size: clamp(.98rem, 2.8vw, 1.12rem); color: #d9e6f5; }
+  .sub .note-glyph { color: #e8c55a; }
+
+  /* ---------- stage ---------- */
+  .stage {
+    position: relative;
+    margin: clamp(20px, 4vw, 32px) auto 0;
+    max-width: 800px;
+    border: 4px solid #d4af37;
+    border-radius: clamp(22px, 5vw, 42px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6), 0 0 70px rgba(212,175,55,.28);
+    transition: transform .35s ease, box-shadow .35s ease;
+    background: #1a1208;
+  }
+  @media (hover: hover) {
+    .stage:hover { transform: translateY(-4px); box-shadow: 0 32px 70px rgba(0,0,0,.65), 0 0 90px rgba(212,175,55,.4); }
+  }
+  .stage img { display: block; width: 100%; height: auto; }
+
+  .hotspot {
+    position: absolute; z-index: 2;
+    background: transparent; border: 3px solid transparent; border-radius: 18px;
+    cursor: pointer; padding: 0; font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  }
+  .hotspot .tag {
+    position: absolute; top: 6px; inset-inline-start: 50%; transform: translateX(50%) translateY(-4px);
+    background: rgba(10,16,28,.88); color: #ffd75e;
+    font-size: .82rem; font-weight: 800; white-space: nowrap;
+    padding: 3px 12px; border-radius: 999px; border: 1px solid rgba(232,197,90,.7);
+    opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+  }
+  .hotspot:hover, .hotspot:focus-visible {
+    border-color: rgba(255,215,94,.95);
+    background: rgba(255,215,94,.14);
+    box-shadow: inset 0 0 34px rgba(255,215,94,.35);
+    outline: none;
+  }
+  .hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspot.active .tag {
+    opacity: 1; transform: translateX(50%) translateY(0);
+  }
+  .hotspot.active {
+    border-color: #ffd75e;
+    background: rgba(255,215,94,.12);
+    box-shadow: inset 0 0 34px rgba(255,215,94,.4), 0 0 22px rgba(255,215,94,.5);
+  }
+  .hotspot.pulse { animation: pulse .55s ease; }
+  @keyframes pulse {
+    0% { box-shadow: inset 0 0 0 rgba(255,215,94,0), 0 0 0 rgba(255,215,94,0); }
+    40% { box-shadow: inset 0 0 60px rgba(255,215,94,.75), 0 0 42px rgba(255,215,94,.85); }
+    100% { box-shadow: inset 0 0 34px rgba(255,215,94,.4), 0 0 22px rgba(255,215,94,.5); }
+  }
+  /* positions follow the original image map (800px wide), as % so they scale */
+  .hs-piano { left: 6%;    top: 24%; width: 38%;   height: 68%; }
+  .hs-sax   { left: 47.5%; top: 36%; width: 10%;   height: 57%; }
+  .hs-bass  { left: 56.5%; top: 17%; width: 12.5%; height: 62%; }
+  .hs-drums { left: 69.5%; top: 34%; width: 28%;   height: 55%; }
+
+  .hint {
+    position: absolute; z-index: 3; bottom: 12px; inset-inline-start: 50%;
+    transform: translateX(50%);
+    background: rgba(10,16,28,.82); color: #ffe9ad;
+    font-size: .85rem; font-weight: 700; white-space: nowrap;
+    padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(232,197,90,.55);
+    pointer-events: none; transition: opacity .4s ease;
+  }
+  .hint.gone { opacity: 0; }
+
+  /* ---------- pill buttons ---------- */
+  .pills {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+    margin-top: 24px;
+  }
+  .pill {
+    font-family: inherit; font-size: 1.05rem; font-weight: 800;
+    color: #241a04; cursor: pointer;
+    background: linear-gradient(180deg, #f3d67c, #d4af37);
+    border: none; border-radius: 999px;
+    padding: 12px 34px; min-height: 48px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.6);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pill:hover { transform: translateY(-3px); filter: brightness(1.07); }
+  .pill:active { transform: translateY(0) scale(.97); }
+  .pill.active {
+    background: linear-gradient(180deg, #ffe9ad, #e8c55a);
+    box-shadow: 0 0 0 3px rgba(255,233,173,.85), 0 8px 24px rgba(212,175,55,.55);
+  }
+  .pill .found { color: #7a5b00; font-size: .85em; }
+
+  /* ---------- info card ---------- */
+  .card {
+    margin: 28px auto 0; max-width: 800px; text-align: start;
+    background: linear-gradient(160deg, rgba(16,34,58,.92), rgba(24,16,6,.94));
+    border: 1.5px solid rgba(232,197,90,.55);
+    border-radius: 26px;
+    padding: clamp(20px, 4.5vw, 34px);
+    box-shadow: 0 20px 50px rgba(0,0,0,.55);
+  }
+  .card.pop { animation: pop .45s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop {
+    0% { transform: translateY(14px) scale(.985); opacity: .4; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  .card-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 14px; }
+  .card h2 { font-size: clamp(1.6rem, 5vw, 2.3rem); font-weight: 900; color: #ffd75e; }
+  .card .en { color: #9fb8d8; font-weight: 700; letter-spacing: .04em; direction: ltr; unicode-bidi: embed; }
+  .badge {
+    background: #d4af37; color: #241a04; font-size: .82rem; font-weight: 900;
+    padding: 4px 13px; border-radius: 999px;
+  }
+  .role { margin-top: 6px; font-size: 1.05rem; font-weight: 700; color: #ffe9ad; }
+  .desc { margin-top: 12px; font-size: 1.04rem; line-height: 1.75; color: #eef3fb; }
+  .facts { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; list-style: none; }
+  .facts li {
+    background: rgba(232,197,90,.13); border: 1px solid rgba(232,197,90,.4);
+    color: #ffe9ad; font-size: .92rem; font-weight: 600;
+    padding: 7px 15px; border-radius: 999px;
+  }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .btn {
+    font-family: inherit; font-size: 1rem; font-weight: 800; cursor: pointer;
+    border-radius: 999px; padding: 11px 26px; min-height: 48px;
+    display: inline-flex; align-items: center; gap: 8px;
+    text-decoration: none; transition: transform .18s ease, filter .18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .btn:active { transform: scale(.97); }
+  .btn-play { background: linear-gradient(180deg, #f3d67c, #d4af37); color: #241a04; border: none;
+              box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  .btn-wiki { background: transparent; color: #ffd75e; border: 1.5px solid rgba(232,197,90,.75); }
+
+  /* ---------- quartet + progress ---------- */
+  .progress { margin-top: 30px; font-size: 1rem; font-weight: 700; color: #d9e6f5; }
+  .progress b { color: #ffd75e; }
+  .dots { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+  .dots i {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 2px solid rgba(232,197,90,.7); background: transparent;
+    transition: background .3s ease, transform .3s ease;
+  }
+  .dots i.on { background: #ffd75e; transform: scale(1.2); box-shadow: 0 0 12px rgba(255,215,94,.8); }
+
+  .quartet-btn {
+    margin-top: 22px;
+    font-family: inherit; font-size: clamp(1.05rem, 3.4vw, 1.25rem); font-weight: 900;
+    color: #fff6dd; cursor: pointer;
+    background: linear-gradient(160deg, #1d4e79, #0d2138);
+    border: 2px solid #d4af37; border-radius: 999px;
+    padding: 15px 40px; min-height: 56px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 34px rgba(212,175,55,.3);
+    transition: transform .18s ease, box-shadow .18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .quartet-btn:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 14px 36px rgba(0,0,0,.55), 0 0 48px rgba(212,175,55,.5); }
+  .quartet-btn:active { transform: scale(.98); }
+  .quartet-btn.playing { animation: swing 1s ease-in-out infinite alternate; }
+  @keyframes swing { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
+
+  footer { margin-top: 44px; font-size: .95rem; color: #a9bfd9; line-height: 1.8; }
+  footer b { color: #ffe9ad; }
+
+  @media (max-width: 560px) {
+    .pills { display: grid; grid-template-columns: 1fr 1fr; max-width: 420px; margin-inline: auto; }
+    .pill { padding: 12px 10px; }
+    .card-actions .btn { flex: 1; justify-content: center; }
+    .hotspot .tag { font-size: .72rem; padding: 2px 9px; }
+    .hint { font-size: .78rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .notes span, .card.pop, .hotspot.pulse, .quartet-btn.playing { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="notes" aria-hidden="true" id="notes"></div>
+
+<main>
+  <p class="intro">אני <b>יגל</b>, בסיסט וקונטרבסיסט — וזה האתר הראשון שלי</p>
+
+  <h1>ללחוץ על הכלי נגינה כדי לגלות עליו עוד דברים!</h1>
+  <p class="sub">רביעיית ג'אז אחת, ארבעה כלים <span class="note-glyph">♪</span> לחצו על כלי בתמונה — הוא גם יספר על עצמו וגם ינגן לכם משהו.</p>
+
+  <figure class="stage" id="stage">
+    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQTBcMVYBdwO8s4jy2kPy_p61Xe23JTbRX1frP0-XqjRQ&s=10"
+         alt="רביעיית ג'אז על במה: פסנתרן משמאל, סקסופוניסט במרכז, קונטרבסיסט מאחוריו ומתופף מימין"
+         width="800" height="496">
+    <button class="hotspot hs-piano" data-instrument="piano" aria-label="פסנתר — לחצו כדי לגלות ולשמוע"><span class="tag">פסנתר</span></button>
+    <button class="hotspot hs-sax" data-instrument="sax" aria-label="סקסופון — לחצו כדי לגלות ולשמוע"><span class="tag">סקסופון</span></button>
+    <button class="hotspot hs-bass" data-instrument="bass" aria-label="קונטרבס — לחצו כדי לגלות ולשמוע"><span class="tag">קונטרבס</span></button>
+    <button class="hotspot hs-drums" data-instrument="drums" aria-label="תופים — לחצו כדי לגלות ולשמוע"><span class="tag">תופים</span></button>
+    <span class="hint" id="hint">לחצו על כלי בתמונה ♪</span>
+  </figure>
+
+  <nav class="pills" aria-label="בחירת כלי נגינה">
+    <button class="pill" data-instrument="piano">פסנתר</button>
+    <button class="pill" data-instrument="sax">סקסופון</button>
+    <button class="pill" data-instrument="bass">קונטרבס</button>
+    <button class="pill" data-instrument="drums">תופים</button>
+  </nav>
+
+  <section class="card" id="card" aria-live="polite"></section>
+
+  <p class="progress" id="progress"></p>
+  <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <button class="quartet-btn" id="quartetBtn">♪ נגנו את כל הרביעייה יחד ♪</button>
+
+  <footer>
+    נבנה על ידי <b>יגל</b> — האתר הראשון שלי.<br>
+    ואם שואלים אותי, הלב של ההרכב הוא הקונטרבס.
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+/* ---------------- data ---------------- */
+var INSTRUMENTS = {
+  piano: {
+    name: "פסנתר", en: "Piano",
+    role: "ההרמוניה של ההרכב — האקורדים שכולם נשענים עליהם",
+    desc: "בג'אז הפסנתר עושה שני תפקידים בבת אחת: מלווה את הסולן באקורדים קצביים שנקראים \"קומפינג\" (Comping), וברגע שמגיע תורו — יוצא לסולו בעצמו. עם 88 קלידים הוא יכול להיות גם תזמורת שלמה וגם כלי עדין אחד, תלוי כמה חזק לוחצים.",
+    facts: ["88 קלידים", "פטישים מכים על מיתרי פלדה", "הומצא בתחילת המאה ה־18"],
+    wiki: "https://he.wikipedia.org/wiki/%D7%A4%D7%A1%D7%A0%D7%AA%D7%A8",
+    playLabel: "שמעו אקורד ג'אז"
+  },
+  sax: {
+    name: "סקסופון", en: "Saxophone",
+    role: "הקול המוביל — זה ששר את המנגינה",
+    desc: "הסקסופון הוא הכלי שהכי מזוהה עם ג'אז: צליל חם, אנושי, כמעט כמו קול של זמר. למרות שהוא עשוי ממתכת נוצצת, הוא שייך למשפחת כלי הנשיפה מעץ — כי הצליל נולד מעלה קנה קטן שרוטט בפיה. הסולואים הגדולים של הג'אז נכתבו בדיוק בשבילו.",
+    facts: ["הומצא ב־1846 על ידי אדולף סקס", "עלה קנה אחד עושה את כל הצליל", "גוף מתכת, נשמה של עץ"],
+    wiki: "https://he.wikipedia.org/wiki/%D7%A1%D7%A7%D7%A1%D7%95%D7%A4%D7%95%D7%9F",
+    playLabel: "שמעו פראזה"
+  },
+  bass: {
+    name: "קונטרבס", en: "Double Bass", badge: "הכלי שלי",
+    role: "הלב הפועם — קו הבס שמחזיק את כולם",
+    desc: "זה הכלי שלי, אז אני לא אובייקטיבי. בג'אז הקונטרבס מנגן \"בס מהלך\" (Walking Bass) — תו על כל פעימה, צעד אחר צעד, שגם שומר על הקצב וגם מספר לאן ההרמוניה הולכת. בלי הבס אין קרקע מתחת לשיר; איתו, הכול מתחיל ללכת ולרקוד. ארבעה מיתרים: מי, לה, רה, סול.",
+    facts: ["הכלי הגדול במשפחת כלי הקשת", "כ־180 ס\"מ גובה", "מיתרים: מי־לה־רה־סול"],
+    wiki: "https://he.wikipedia.org/wiki/%D7%A7%D7%95%D7%A0%D7%98%D7%A8%D7%91%D7%A1",
+    playLabel: "שמעו בס מהלך"
+  },
+  drums: {
+    name: "תופים", en: "Drums",
+    role: "המנוע — הסווינג שגורם לכולם לזוז",
+    desc: "המתופף בג'אז הוא לא רק שומר קצב: הוא מנהל שיחה עם הסולן, עונה לו, דוחף אותו ומפתיע אותו. הסוד הוא הסווינג — פעימות שלא יושבות בדיוק על הקו, אלא מתנדנדות קצת, וזה בדיוק מה שגורם לרגל לזוז לבד. המצילה הגדולה, הרייד, היא זו שמחזיקה את הדופק.",
+    facts: ["הרייד מחזיקה את הסווינג", "ההיי־האט נסגרת על 2 ו־4", "גם מברשות הן כלי נגינה"],
+    wiki: "https://he.wikipedia.org/wiki/%D7%9E%D7%A2%D7%A8%D7%9B%D7%AA_%D7%AA%D7%95%D7%A4%D7%99%D7%9D",
+    playLabel: "שמעו סווינג"
+  }
+};
+var ORDER = ["piano", "sax", "bass", "drums"];
+
+/* ---------------- floating notes ---------------- */
+(function () {
+  var box = document.getElementById("notes");
+  var glyphs = ["♪", "♫", "♩", "♬"];
+  for (var i = 0; i < 16; i++) {
+    var s = document.createElement("span");
+    s.textContent = glyphs[i % glyphs.length];
+    s.style.left = (3 + Math.random() * 94) + "%";
+    s.style.fontSize = (16 + Math.random() * 30) + "px";
+    s.style.animationDuration = (11 + Math.random() * 14) + "s";
+    s.style.animationDelay = (-Math.random() * 18) + "s";
+    box.appendChild(s);
+  }
+})();
+
+/* ---------------- WebAudio synth ---------------- */
+var ctx = null, master = null;
+function ensureCtx() {
+  if (!ctx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0.9;
+    var comp = ctx.createDynamicsCompressor();
+    master.connect(comp); comp.connect(ctx.destination);
+    /* a little room: feedback delay */
+    var delay = ctx.createDelay(1); delay.delayTime.value = 0.16;
+    var fb = ctx.createGain(); fb.gain.value = 0.28;
+    var wet = ctx.createGain(); wet.gain.value = 0.16;
+    master.connect(delay); delay.connect(fb); fb.connect(delay);
+    delay.connect(wet); wet.connect(comp);
+  }
+  if (ctx.state === "suspended") ctx.resume();
+  return true;
+}
+function midi(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+function pianoNote(m, t, vol) {
+  [[1, 1], [2, 0.45], [3, 0.18], [4, 0.07]].forEach(function (h) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.value = midi(m) * h[0];
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol * h[1], t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 2);
+  });
+}
+function saxNote(m, t, dur, vol) {
+  var o = ctx.createOscillator(), o2 = ctx.createOscillator();
+  var f = ctx.createBiquadFilter(), g = ctx.createGain();
+  o.type = "sawtooth"; o.frequency.value = midi(m);
+  o2.type = "square"; o2.frequency.value = midi(m) / 2;
+  var g2 = ctx.createGain(); g2.gain.value = 0.35;
+  f.type = "lowpass"; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(700, t);
+  f.frequency.linearRampToValueAtTime(1500, t + 0.08);
+  f.frequency.linearRampToValueAtTime(900, t + dur);
+  var lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+  lfo.frequency.value = 5.4; lfoG.gain.value = 0;
+  lfoG.gain.setValueAtTime(0, t);
+  lfoG.gain.linearRampToValueAtTime(midi(m) * 0.006, t + Math.min(0.35, dur));
+  lfo.connect(lfoG); lfoG.connect(o.frequency);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.05);
+  g.gain.setValueAtTime(vol, t + Math.max(0.05, dur - 0.09));
+  g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(f); o2.connect(g2); g2.connect(f);
+  f.connect(g); g.connect(master);
+  o.start(t); o2.start(t); lfo.start(t);
+  o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+}
+function bassNote(m, t, vol) {
+  var o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+  var f = ctx.createBiquadFilter();
+  o.type = "sine"; o.frequency.value = midi(m);
+  o2.type = "triangle"; o2.frequency.value = midi(m) * 2;
+  var g2 = ctx.createGain(); g2.gain.value = 0.4;
+  f.type = "lowpass"; f.frequency.value = 650;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(master);
+  o.start(t); o2.start(t); o.stop(t + 0.9); o2.stop(t + 0.9);
+}
+var noiseBuf = null;
+function noise(t, dur, filterType, freq, vol, q) {
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  var src = ctx.createBufferSource(); src.buffer = noiseBuf;
+  src.loop = true;
+  var f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q || 0.8;
+  var g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t); src.stop(t + dur + 0.05);
+}
+function kick(t, vol) {
+  var o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(130, t);
+  o.frequency.exponentialRampToValueAtTime(46, t + 0.12);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.25);
+}
+function ride(t, vol) { noise(t, 0.5, "highpass", 6500, vol); noise(t, 0.18, "bandpass", 9200, vol * 0.7, 6); }
+function hat(t, vol) { noise(t, 0.07, "highpass", 8000, vol); }
+function snare(t, vol) { noise(t, 0.16, "bandpass", 1900, vol, 0.7); }
+
+/* swing grid: beat = 0.46s, off-beat delayed */
+var BEAT = 0.46;
+function swingT(t0, beatIndex, off) {
+  return t0 + beatIndex * BEAT + (off ? BEAT * 0.66 : 0);
+}
+
+function playPiano(t0) {
+  [62, 65, 69, 72, 76].forEach(function (m, i) { pianoNote(m, t0 + i * 0.11, 0.16); }); /* Dm9 up */
+  [57, 65, 69, 72].forEach(function (m) { pianoNote(m, t0 + 0.72, 0.13); });             /* comp chord */
+  [55, 64, 67, 71].forEach(function (m) { pianoNote(m, t0 + 1.35, 0.13); });             /* G9-ish */
+}
+function playSax(t0) {
+  var phrase = [[69, 0, 0.42], [72, 1, 0.3], [74, 1.66, 0.55], [72, 2.66, 0.3], [69, 3.33, 0.8]];
+  phrase.forEach(function (n) { saxNote(n[0], t0 + n[1] * BEAT, n[2] * BEAT + 0.12, 0.16); });
+}
+function playBass(t0) {
+  [38, 41, 45, 48, 43, 47, 50, 45].forEach(function (m, i) {  /* D F A C | G B D A walking */
+    bassNote(m, t0 + i * BEAT, 0.34);
+  });
+}
+function playDrums(t0, bars) {
+  for (var b = 0; b < bars * 4; b++) {
+    ride(swingT(t0, b, false), b % 2 ? 0.1 : 0.13);
+    if (b % 2 === 1) ride(swingT(t0, b, true), 0.07);        /* ding-a-ding */
+    if (b % 4 === 1 || b % 4 === 3) hat(swingT(t0, b, false), 0.12); /* 2 & 4 */
+    kick(swingT(t0, b, false), 0.1);                          /* feathered kick */
+  }
+  snare(swingT(t0, bars * 4 - 1, true), 0.14);
+}
+function playInstrument(key) {
+  if (!ensureCtx()) return;
+  var t0 = ctx.currentTime + 0.05;
+  if (key === "piano") playPiano(t0);
+  else if (key === "sax") playSax(t0);
+  else if (key === "bass") playBass(t0);
+  else if (key === "drums") playDrums(t0, 2);
+}
+function playQuartet() {
+  if (!ensureCtx()) return 0;
+  var t0 = ctx.currentTime + 0.06;
+  playBass(t0);
+  playDrums(t0, 2);
+  [57, 65, 69, 72].forEach(function (m) { pianoNote(m, swingT(t0, 0, true), 0.11); });
+  [57, 65, 69, 72].forEach(function (m) { pianoNote(m, swingT(t0, 2, true), 0.1); });
+  [55, 64, 67, 71].forEach(function (m) { pianoNote(m, swingT(t0, 4, true), 0.11); });
+  [55, 64, 67, 71].forEach(function (m) { pianoNote(m, swingT(t0, 6, true), 0.1); });
+  playSax(t0 + BEAT * 0.0);
+  /* answer phrase, second bar */
+  [[76, 4, 0.42], [74, 5, 0.3], [72, 5.66, 0.55], [69, 6.66, 1.1]].forEach(function (n) {
+    saxNote(n[0], t0 + n[1] * BEAT, n[2] * BEAT + 0.15, 0.15);
+  });
+  return 8 * BEAT * 1000 + 700;
+}
+
+/* ---------------- UI ---------------- */
+var card = document.getElementById("card");
+var progress = document.getElementById("progress");
+var dots = document.querySelectorAll("#dots i");
+var discovered = {};
+var current = null;
+
+function renderCard(key) {
+  var d = INSTRUMENTS[key];
+  card.innerHTML =
+    '<div class="card-top"><h2>' + d.name + '</h2><span class="en">' + d.en + '</span>' +
+    (d.badge ? '<span class="badge">' + d.badge + '</span>' : '') + '</div>' +
+    '<p class="role">' + d.role + '</p>' +
+    '<p class="desc">' + d.desc + '</p>' +
+    '<ul class="facts">' + d.facts.map(function (f) { return "<li>" + f + "</li>"; }).join("") + '</ul>' +
+    '<div class="card-actions">' +
+      '<button class="btn btn-play" id="replayBtn">♪ ' + d.playLabel + '</button>' +
+      '<a class="btn btn-wiki" href="' + d.wiki + '" target="_blank" rel="noopener">לקרוא עוד בוויקיפדיה ↗</a>' +
+    '</div>';
+  document.getElementById("replayBtn").addEventListener("click", function () { playInstrument(key); });
+  card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+}
+function renderProgress() {
+  var n = ORDER.filter(function (k) { return discovered[k]; }).length;
+  progress.innerHTML = n === 4
+    ? "<b>כל הרביעייה נוגנה!</b> עכשיו נסו את כולם יחד למטה ♪"
+    : "גיליתם <b>" + n + " מתוך 4</b> כלים";
+  dots.forEach(function (dot, i) { dot.classList.toggle("on", !!discovered[ORDER[i]]); });
+  document.querySelectorAll(".pill").forEach(function (p) {
+    var k = p.getAttribute("data-instrument");
+    p.innerHTML = INSTRUMENTS[k].name + (discovered[k] ? ' <span class="found">♪</span>' : "");
+  });
+}
+function select(key, withSound, scroll) {
+  current = key;
+  discovered[key] = true;
+  document.getElementById("hint").classList.add("gone");
+  document.querySelectorAll("[data-instrument]").forEach(function (el) {
+    var on = el.getAttribute("data-instrument") === key;
+    el.classList.toggle("active", on);
+    if (el.classList.contains("pill")) el.setAttribute("aria-pressed", on ? "true" : "false");
+    if (on && el.classList.contains("hotspot")) {
+      el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse");
+    }
+  });
+  renderCard(key);
+  renderProgress();
+  if (withSound) playInstrument(key);
+  if (scroll && window.innerWidth < 700) {
+    setTimeout(function () { card.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 350);
+  }
+}
+document.querySelectorAll("[data-instrument]").forEach(function (el) {
+  el.addEventListener("click", function () { select(el.getAttribute("data-instrument"), true, true); });
+});
+
+var quartetBtn = document.getElementById("quartetBtn");
+quartetBtn.addEventListener("click", function () {
+  ORDER.forEach(function (k) { discovered[k] = true; });
+  renderProgress();
+  var ms = playQuartet();
+  quartetBtn.classList.add("playing");
+  quartetBtn.textContent = "♪ הרביעייה מנגנת… ♪";
+  setTimeout(function () {
+    quartetBtn.classList.remove("playing");
+    quartetBtn.textContent = "♪ נגנו את כל הרביעייה יחד ♪";
+  }, ms || 1200);
+});
+
+/* open on the contrabass — it's Yagel's instrument (no sound until a tap) */
+select("bass", false, false);
+document.getElementById("hint").classList.remove("gone");
+discovered = {}; renderProgress();
+document.querySelectorAll("[data-instrument]").forEach(function (el) {
+  el.classList.toggle("active", el.getAttribute("data-instrument") === "bass");
+});
+</script>
+</body>
+</html>
